@@ -2,33 +2,17 @@
   "isChinaRegion": false,
   "deployLangfuse": false,
   "dify": {
-    "version": "1.7.2",
-    "pluginDaemon": {
-      "enabled": true,
-      "storageSize": "10Gi"
-    },
-    "migration": {
-      "enabled": false,
-      "skipPluginMigration": true
-    }
+    "version": "1.7.2"
   },
-  "network": {
-    "useExistingVpc": false,
-    "vpcCidr": "10.0.0.0/16",
-    "maxAzs": 2
-  },
+  "network": {},
   "domain": {
-    "useCloudfront": true,
-    "domainName": "",
-    "hostedZoneId": "",
+    "useCloudfront": false,
     "cloudfront": {
-      "enabled": true,
-      "domainName": "",
-      "aliases": [],
+      "enabled": false,
       "priceClass": "PriceClass_200",
       "waf": {
         "enabled": false,
-        "rateLimit": 5000,
+        "rateLimit": 2000,
         "geoRestriction": {
           "restrictionType": "blacklist",
           "locations": []
@@ -40,27 +24,29 @@
         "minTTL": 0
       },
       "logging": {
-        "enabled": false,
-        "prefix": "cloudfront-logs/"
+        "enabled": true,
+        "prefix": "cloudfront/"
       },
       "originShield": {
-        "enabled": false,
-        "region": "ap-northeast-1"
+        "enabled": false
       }
-    }
+    },
+    "domainName": "dify.tatsu.com",
+    "acmCertificateArn": "arn:aws:acm:ap-northeast-1:471112942057:certificate/41104433-a2a7-44c0-9ad4-4f2773ed2d76",
+    "externalDnsManagement": true
   },
   "cluster": {
     "useExistingCluster": false,
     "clusterName": "dify-eks",
-    "version": "1.33",
+    "version": "1.31",
     "vpcSubnetIds": [],
     "managedNodeGroups": {
       "app": {
-        "desiredSize": 3,
+        "desiredSize": 2,
         "minSize": 1,
-        "maxSize": 4,
-        "instanceType": "m8g.large",
-        "diskSize": 100,
+        "maxSize": 3,
+        "instanceType": "t4g.medium",
+        "diskSize": 30,
         "workerNodeSubnetIds": []
       }
     },
@@ -73,13 +59,15 @@
   "postgresSQL": {
     "postgresFullVersion": "16.4",
     "postgresMajorVersion": "16",
-    "instanceType": "db.t4g.medium",
+    "instanceType": "db.t4g.micro",
     "dbName": "dify",
     "dbCredentialUsername": "postgres",
-    "dbCredentialPassword": "Dify.Postgres.2024!",
+    "dbCredentialPassword": "Dify.Default.RDS.Postgres.2024!",
     "backupRetention": 0,
-    "storageSize": 100,
+    "storageSize": 50,
     "removeWhenDestroyed": true,
+    "skipFinalSnapshot": true,
+    "deletionProtection": false,
     "subnetIds": [],
     "multiAz": {
       "enabled": false,
@@ -97,18 +85,18 @@
     }
   },
   "openSearch": {
-    "enabled": false,
+    "enabled": true,
     "masterUserName": "admin",
-    "masterUserPassword": "Dify.OpenSearch.2024!",
+    "masterUserPassword": "",
     "multiAz": {
       "enabled": false,
-      "azCount": 1
+      "azCount": 2
     },
     "subnetIds": [],
     "capacity": {
-      "dataNodes": 1,
-      "dataNodeInstanceType": "t3g.small.search"
+      "dataNodes": 2,
+      "dataNodeInstanceType": "m7g.medium.search"
     },
-    "dataNodeSize": 20
+    "dataNodeSize": 50
   }
 }

@@ -113,8 +113,8 @@ export class DifyHelmConstruct extends Construct {
     // Generate secret key
     const secretKey = crypto.randomBytes(42).toString('base64');
     
-    // Get passwords from config
-    const dbPassword = props.dbPassword || props.config.postgresSQL.dbCredentialPassword || 'Dify.Postgres.2024!';
+    // Get passwords from config - prioritize config.json password
+    const dbPassword = props.config.postgresSQL.dbCredentialPassword || props.dbPassword || 'Dify.Postgres.2024!';
     const opensearchPassword = props.config.openSearch.masterUserPassword || 'OpenSearch.Admin.2024!';
     
     // Image registry for China region
@@ -182,6 +182,19 @@ export class DifyHelmConstruct extends Construct {
             { name: 'S3_BUCKET_NAME', value: props.s3BucketName },
             { name: 'S3_REGION', value: Aws.REGION },
             { name: 'S3_USE_AWS_MANAGED_IAM', value: 'true' },
+            
+            // New in 1.7.x - Enhanced security and features
+            { name: 'SSRF_PROXY_HTTP_URL', value: '' },
+            { name: 'SSRF_PROXY_HTTPS_URL', value: '' },
+            { name: 'HTTP_REQUEST_MAX_CONNECT_TIMEOUT', value: '10' },
+            { name: 'HTTP_REQUEST_MAX_READ_TIMEOUT', value: '60' },
+            { name: 'HTTP_REQUEST_MAX_WRITE_TIMEOUT', value: '60' },
+            { name: 'INDEXING_MAX_SEGMENTATION_TOKENS_LENGTH', value: '1000' },
+            { name: 'WORKFLOW_MAX_EXECUTION_STEPS', value: '500' },
+            { name: 'WORKFLOW_MAX_EXECUTION_TIME', value: '1200' },
+            { name: 'WORKFLOW_CALL_MAX_DEPTH', value: '5' },
+            { name: 'VARIABLE_MAX_LENGTH', value: '200000' },
+            { name: 'BATCH_UPLOAD_LIMIT', value: '20' },
           ],
           labels: []
         },
@@ -195,6 +208,8 @@ export class DifyHelmConstruct extends Construct {
             'alb.ingress.kubernetes.io/target-type': 'ip',
             'alb.ingress.kubernetes.io/listen-ports': '[{"HTTP": 80}]',
             'alb.ingress.kubernetes.io/security-groups': props.albSecurityGroupId,
+            'alb.ingress.kubernetes.io/healthcheck-path': '/',
+            'alb.ingress.kubernetes.io/success-codes': '200,307',
           },
         },
 
@@ -213,7 +228,11 @@ export class DifyHelmConstruct extends Construct {
             pullPolicy: 'IfNotPresent',
             tag: '',
           },
-          envs: [],
+          envs: [
+            { name: 'CONSOLE_API_URL', value: 'http://dify-api-svc:80' },
+            { name: 'APP_API_URL', value: 'http://dify-api-svc:80' },
+            { name: 'SERVICE_API_URL', value: 'http://dify-api-svc:80' },
+          ],
           imagePullSecrets: [],
           podAnnotations: {},
           podSecurityContext: {},
@@ -232,27 +251,25 @@ export class DifyHelmConstruct extends Construct {
           },
           livenessProbe: {
             httpGet: {
-              path: '/apps',
+              path: '/',
               port: 'http',
-              httpHeaders: [{ name: 'accept-language', value: 'en' }],
             },
-            initialDelaySeconds: 3,
+            initialDelaySeconds: 30,
             timeoutSeconds: 5,
             periodSeconds: 30,
             successThreshold: 1,
-            failureThreshold: 2,
+            failureThreshold: 3,
           },
           readinessProbe: {
             httpGet: {
-              path: '/apps',
+              path: '/',
               port: 'http',
-              httpHeaders: [{ name: 'accept-language', value: 'en' }],
             },
-            initialDelaySeconds: 3,
+            initialDelaySeconds: 10,
             timeoutSeconds: 5,
-            periodSeconds: 30,
+            periodSeconds: 10,
             successThreshold: 1,
-            failureThreshold: 2,
+            failureThreshold: 3,
           },
         },
 
@@ -281,8 +298,8 @@ export class DifyHelmConstruct extends Construct {
           },
           containerPort: 5001,
           resources: {
-            limits: { cpu: '2', memory: '2Gi' },
-            requests: { cpu: '1', memory: '1Gi' },
+            limits: { cpu: '2', memory: '3Gi' },
+            requests: { cpu: '1', memory: '1.5Gi' },
           },
           livenessProbe: {
             httpGet: {
@@ -383,6 +400,16 @@ export class DifyHelmConstruct extends Construct {
 
         minio: {
           embedded: false,
+        },
+
+        // Database migration job for 1.7.2
+        migration: {
+          enabled: true,
+          image: {
+            repository: `${imageRegistry}langgenius/dify-api`,
+            tag: difyVersion,
+          },
+          command: ['flask', 'db', 'upgrade'],
         },
       },
     });
