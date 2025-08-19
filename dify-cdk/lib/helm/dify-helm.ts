@@ -115,7 +115,7 @@ export class DifyHelmConstruct extends Construct {
     
     // Get passwords from config - prioritize config.json password
     const dbPassword = props.config.postgresSQL.dbCredentialPassword || props.dbPassword || 'Dify.Postgres.2024!';
-    const opensearchPassword = props.config.openSearch.masterUserPassword || 'OpenSearch.Admin.2024!';
+    const opensearchPassword = props.config.openSearch.masterUserPassword || 'Dify.Default.OpenSearch.2024!';
     
     // Image registry for China region
     const imageRegistry = props.config.isChinaRegion ? GCR_REGISTRY : '';
@@ -163,6 +163,8 @@ export class DifyHelmConstruct extends Construct {
               { name: 'OPENSEARCH_USER', value: props.config.openSearch.masterUserName || 'admin' },
               { name: 'OPENSEARCH_PASSWORD', value: opensearchPassword },
               { name: 'OPENSEARCH_SECURE', value: 'true' },
+              { name: 'OPENSEARCH_TIMEOUT', value: '60' },
+              { name: 'OPENSEARCH_BULK_SIZE', value: '100' },
             ] : []),
             
             // Redis
@@ -285,9 +287,11 @@ export class DifyHelmConstruct extends Construct {
             { name: 'CODE_MIN_NUMBER', value: '-9223372036854775808' },
             { name: 'CODE_MAX_STRING_LENGTH', value: '80000' },
             { name: 'TEMPLATE_TRANSFORM_MAX_LENGTH', value: '80000' },
-            { name: 'CODE_MAX_STRING_ARRAY_LENGTH', value: '30' },
-            { name: 'CODE_MAX_OBJECT_ARRAY_LENGTH', value: '30' },
+            { name: 'CODE_MAX_STRING_ARRAY_LENGTH', value: '100' },
+            { name: 'CODE_MAX_OBJECT_ARRAY_LENGTH', value: '100' },
             { name: 'CODE_MAX_NUMBER_ARRAY_LENGTH', value: '1000' },
+            { name: 'CODE_EXECUTION_ENDPOINT', value: 'http://dify-sandbox:80' },
+            { name: 'CODE_EXECUTION_API_KEY', value: 'dify-sandbox' },
           ],
           podAnnotations: {},
           podSecurityContext: {},
@@ -364,7 +368,7 @@ export class DifyHelmConstruct extends Construct {
           ],
           service: {
             type: 'ClusterIP',
-            port: 80,
+            port: 8194,
           },
           containerPort: 8194,
           resources: {},
